@@ -22,8 +22,9 @@ export function App() {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const active = useRef<AbortController | null>(null)
   const snackbar = useRef<HTMLDivElement>(null)
-  const retry = useRef<(() => void) | null>(null)
+  const [retry, setRetry] = useState<{ next?: Operation } | null>(null)
   const keyboardTimer = useRef<number | undefined>(undefined)
+  const keypadFocusFromKeyboard = useRef(true)
 
   useEffect(() => () => { active.current?.abort(); window.clearTimeout(keyboardTimer.current) }, [])
   useEffect(() => {
@@ -64,7 +65,7 @@ export function App() {
     if (!validEntry(entry)) { setError('Introduce un número para completar la operación.'); return }
     const request = new AbortController()
     active.current = request
-    retry.current = null
+    setRetry(null)
     setBusy(true)
     setError('')
     setMathError(false)
@@ -73,14 +74,13 @@ export function App() {
       if (active.current !== request) return
       setHistory(expression(draft) + ' =')
       setDraft(next ? { operator: next, operands: [String(result)], entry: '' } : { operands: [], entry: String(result), completed: true })
-      retry.current = null
     } catch (issue) {
       if (active.current !== request) return
       const message = issue instanceof Error ? issue.message : 'No se pudo calcular.'
       setError(message)
       if (issue instanceof CalculationError && issue.kind === 'math') setMathError(true)
       if (issue instanceof CalculationError && issue.kind === 'retryable') {
-        retry.current = () => { void submit(next) }
+        setRetry({ next })
         if (issue.retryAt) setRetryAt(issue.retryAt)
       }
     } finally {
@@ -92,7 +92,7 @@ export function App() {
     if (key === 'AC') {
       active.current?.abort()
       active.current = null
-      retry.current = null
+      setRetry(null)
       setBusy(false)
       setError('')
       setMathError(false)
@@ -102,9 +102,11 @@ export function App() {
     }
     if (active.current) return
     if (key === '=') { void submit(); return }
+    if (retryAt > Date.now() && draft.operator && validEntry(draft.entry) &&
+        key !== draft.operator && operatorKeys.includes(key as Operation)) return
     setError('')
     setMathError(false)
-    retry.current = null
+    setRetry(null)
     if (!operatorKeys.includes(key as Operation)) {
       if (draft.completed) setHistory('')
       setDraft(edit(draft, key))
@@ -134,9 +136,10 @@ export function App() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (event.key === 'Tab') keypadFocusFromKeyboard.current = true
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLSelectElement) return
       if (event.key === 'Enter' && event.target instanceof HTMLButtonElement &&
-          (!event.target.closest('.keypad') || event.target.matches(':focus-visible'))) return
+          (!event.target.closest('.keypad') || keypadFocusFromKeyboard.current)) return
       const match = operatorKeys.find(key => operations[key].key === event.key)
       const key = match ?? ({ Enter: '=', Escape: 'AC', Delete: 'AC', ',': '.' } as Record<string, string>)[event.key] ?? event.key
       if (!keys.includes(key)) return
@@ -170,7 +173,7 @@ export function App() {
           </div>
           <div className="status" role="status">{busy ? 'Calculando…' : ''}</div>
         </div>
-        <div className="keypad">
+        <div className="keypad" onPointerDown={() => { keypadFocusFromKeyboard.current = false }}>
           {keys.map(key => {
             const operation = operatorKeys.includes(key as Operation) ? operations[key as Operation] : undefined
             return <button key={key} type="button" data-key={key} data-kind={operation ? 'operator' : key === '=' ? 'equals' : labels[key] && key !== '.' ? 'utility' : 'digit'}
@@ -183,8 +186,8 @@ export function App() {
       </section>
       {error && <div className="snackbar" ref={snackbar}>
         <span role="alert">{error}</span>
-        <button className="snackbar-close" type="button" aria-label="Cerrar aviso" onClick={() => { retry.current = null; setError('') }}>×</button>
-        {retry.current && <button className="snackbar-retry" type="button" disabled={busy || retryAt > 0} onClick={() => retry.current?.()}>Reintentar</button>}
+        <button className="snackbar-close" type="button" aria-label="Cerrar aviso" onClick={() => { setRetry(null); setError('') }}>×</button>
+        {retry && <button className="snackbar-retry" type="button" disabled={busy || retryAt > 0} onClick={() => void submit(retry.next)}>Reintentar</button>}
       </div>}
       <footer><span><kbd>Enter</kbd> calcular <span aria-hidden="true">·</span> <kbd>Esc</kbd> limpiar</span><a href="/docs/">Documentación API</a></footer>
     </main>

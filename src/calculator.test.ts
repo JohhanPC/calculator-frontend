@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { calculate } from './api'
 import { edit, expression, formatNumber, initial, validEntry } from './model'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('entrada', () => {
   it.each([
@@ -38,7 +41,11 @@ describe('cliente HTTP', () => {
     const fetch = vi.fn().mockResolvedValue(Response.json({ operation, result: 4 }))
     vi.stubGlobal('fetch', fetch)
     await expect(calculate(operation, [24, 3, 2], signal)).resolves.toBe(4)
-    expect(fetch).toHaveBeenCalledWith('/api/v1/operations/' + operation, expect.objectContaining({ method: 'POST', body: '{"operands":[24,3,2]}' }))
+    expect(fetch).toHaveBeenCalledWith('/api/v1/operations/' + operation, expect.objectContaining({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"operands":[24,3,2]}',
+    }))
   })
 
   it.each([
@@ -54,10 +61,12 @@ describe('cliente HTTP', () => {
 
   it('respeta Retry-After', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 429, headers: { 'Retry-After': '5' } })))
-    const earliest = Date.now() + 5000
-    await expect(calculate('add', [1, 2], signal)).rejects.toMatchObject({ retryAt: expect.any(Number) })
-    const error = await calculate('add', [1, 2], signal).catch(value => value)
-    expect(error.retryAt).toBeGreaterThanOrEqual(earliest)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-27T12:00:00Z'))
+    await expect(calculate('add', [1, 2], signal)).rejects.toMatchObject({
+      kind: 'retryable',
+      retryAt: Date.parse('2026-11-27T12:00:05Z'),
+    })
   })
 
   it('traduce un fallo de conexión', async () => {
