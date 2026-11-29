@@ -1,10 +1,10 @@
-# Calculadora — frontend
+# Calculator Frontend
 
-Interfaz de calculadora en React y TypeScript. Permite sumar, restar, multiplicar y dividir mediante los botones de pantalla o el teclado. El cálculo se realiza en la [API de Go del repositorio backend](https://github.com/JohhanPC/calculator-backend).
+A calculator built with React and TypeScript. Use the on-screen controls or keyboard to add, subtract, multiply, and divide. Calculations are performed by the [Go calculator API](https://github.com/JohhanPC/calculator-backend).
 
-## Arranque con Docker Compose
+## Run with Docker Compose
 
-Necesitas Git y Docker con Docker Compose. Desde la carpeta que quieras usar para el proyecto, clona los dos repositorios como carpetas hermanas:
+You need Git and Docker with Docker Compose. Clone both repositories into the same parent directory:
 
 ```sh
 git clone https://github.com/JohhanPC/calculator-backend.git
@@ -12,65 +12,65 @@ git clone https://github.com/JohhanPC/calculator-frontend.git
 ```
 
 ```text
-carpeta-de-trabajo/
+workspace/
 ├── calculator-backend/
 └── calculator-frontend/
 ```
 
-Entra en `calculator-backend`, donde está `compose.yaml`, y levanta los dos servicios:
+From the parent directory, enter `calculator-backend` and start both services:
 
 ```sh
 cd calculator-backend
 docker compose up --build --wait
 ```
 
-- [Calculadora](http://127.0.0.1:3000/)
+- [Calculator](http://127.0.0.1:3000/)
 - [Swagger UI](http://127.0.0.1:3000/docs/)
 
-Para detenerlos, ejecuta `docker compose down` desde `calculator-backend`. El [README del backend](https://github.com/JohhanPC/calculator-backend/blob/main/README.md) explica la configuración de Compose y de la API.
+To stop both services, run `docker compose down` from `calculator-backend`. The [backend README](https://github.com/JohhanPC/calculator-backend#run-with-docker-compose) explains the Compose and API configuration.
 
-## Desarrollo local
+## Local development
 
-Usa Node.js 24 con npm. Arranca la API en el puerto 8080 siguiendo el README del backend. Desde `calculator-frontend`, ejecuta:
+Use Node.js 24 and npm. Start the API on port 8080 using the [backend instructions](https://github.com/JohhanPC/calculator-backend#run-the-backend-locally). From `calculator-frontend`, run the following commands:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abre la URL que imprime Vite, normalmente [http://localhost:5173/](http://localhost:5173/). Vite redirige las peticiones de la API a `http://127.0.0.1:8080`. Puedes cambiar ese destino con la variable de entorno `CALCULATOR_API_PROXY`.
+Open the URL printed by Vite, usually [http://localhost:5173/](http://localhost:5173/). Vite proxies API requests to `http://127.0.0.1:8080` by default. Set `CALCULATOR_API_PROXY` to use a different target.
 
-## Uso de la API y decisiones de diseño
+## API usage and design decisions
 
-La interfaz envía `POST /api/v1/operations/add` con `{"operands":[12,3,2]}` y muestra el resultado `17` de la respuesta. El [README del backend](https://github.com/JohhanPC/calculator-backend#uso-de-la-api) incluye ejemplos de solicitudes exitosas y errores.
+For example, the frontend sends `POST /api/v1/operations/add` with `{"operands":[12,3,2]}` and displays `17` from the response. The [backend README](https://github.com/JohhanPC/calculator-backend#api-usage) includes successful and failed requests you can try.
 
-- React coordina la entrada, el teclado y la pantalla. El modelo de entrada formatea los números y el cliente HTTP gestiona solicitudes, cancelación y errores. La API de Go realiza el cálculo.
-- Los errores matemáticos conservan la expresión y muestran una indicación en pantalla. Un aviso debajo de la calculadora explica el problema. Los fallos transitorios permiten reintentar.
-- Las peticiones usan rutas relativas para que el mismo frontend funcione con el proxy de Vite en desarrollo y con Nginx en Docker.
+- React handles input, keyboard interaction, and display. The input model formats numbers, and the HTTP client manages requests, cancellation, and errors. The Go API performs the arithmetic.
+- Mathematical errors preserve the expression. The display shows an error state, and a notice below the calculator explains the issue. Users can retry transient failures.
+- The client uses relative API paths, so the same frontend works with the Vite development proxy and the Nginx proxy in Docker.
 
-## Compilación y pruebas
+## Build and test
 
-Desde `calculator-frontend`, después de `npm ci`:
+From `calculator-frontend`, after running `npm ci`:
 
 ```sh
 npm run build
 npm test -- --run --coverage
 ```
 
-Pasaron **28 pruebas**. El mínimo exigido por la configuración de cobertura es 80 % en cada métrica.
+**28 tests passed.** The coverage configuration requires 80% in each metric.
 
-| Métrica | Cobertura |
+| Metric | Coverage |
 | --- | ---: |
-| Líneas | 96,72 % |
-| Sentencias | 96,72 % |
-| Ramas | 90,09 % |
-| Funciones | 89,47 % |
+| Lines | 96.72% |
+| Statements | 96.72% |
+| Branches | 90.09% |
+| Functions | 89.47% |
 
-Para validar el contrato publicado y ejecutar las pruebas de navegador, deja Compose en ejecución y corre:
+With Compose running, install Chromium and run the contract and browser tests:
 
 ```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Las pruebas apuntan a `http://127.0.0.1:3000` por defecto. Si cambias el puerto, ajusta la variable de entorno `E2E_BASE_URL`.
+The tests target `http://127.0.0.1:3000` by default. Set `E2E_BASE_URL` if you use a different port.
