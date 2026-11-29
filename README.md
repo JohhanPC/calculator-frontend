@@ -48,6 +48,8 @@ For example, the frontend sends `POST /api/v1/operations/add` with `{"operands":
 - Mathematical errors preserve the expression. The display shows an error state, and a notice below the calculator explains the issue. Users can retry transient failures.
 - The client uses relative API paths, so the same frontend works with the Vite development proxy and the Nginx proxy in Docker.
 
+For the design of the full application, see the [backend README's design decisions](https://github.com/JohhanPC/calculator-backend#design-decisions), including the API routes, operand limits, and repository structure.
+
 ## Build and test
 
 From `calculator-frontend`, after running `npm ci`:
