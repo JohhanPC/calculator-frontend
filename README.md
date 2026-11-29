@@ -17,16 +17,17 @@ carpeta-de-trabajo/
 └── calculator-frontend/
 ```
 
-Desde la carpeta padre, levanta los dos servicios:
+Entra en `calculator-backend`, donde está `compose.yaml`, y levanta los dos servicios:
 
 ```sh
-docker compose -f calculator-backend/compose.yaml up --build --wait
+cd calculator-backend
+docker compose up --build --wait
 ```
 
 - [Calculadora](http://127.0.0.1:3000/)
 - [Swagger UI](http://127.0.0.1:3000/docs/)
 
-Para detenerlos, ejecuta `docker compose -f calculator-backend/compose.yaml down` desde la misma carpeta. El [README del backend](https://github.com/JohhanPC/calculator-backend/blob/main/README.md) explica la configuración de Compose y de la API.
+Para detenerlos, ejecuta `docker compose down` desde `calculator-backend`. El [README del backend](https://github.com/JohhanPC/calculator-backend/blob/main/README.md) explica la configuración de Compose y de la API.
 
 ## Desarrollo local
 
